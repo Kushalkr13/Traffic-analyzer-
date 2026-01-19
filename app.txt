@@ -1,0 +1,945 @@
+# from flask import Flask, render_template_string, request
+# import requests
+
+# app = Flask(__name__)
+
+# TOMTOM_API_KEY = "LUTJGuEjds3sepF0RdWuw00XaZhynCim"  # 🔒 Replace this with your actual key
+
+# HTML_TEMPLATE = """
+# <!DOCTYPE html>
+# <html>
+# <head>
+#     <title>TomTom Traffic Demo</title>
+#     <style>
+#         body { font-family: Arial; margin: 40px; }
+#         input { padding: 8px; margin: 5px; }
+#         button { padding: 8px 12px; }
+#         .data-box { margin-top: 20px; padding: 15px; border: 1px solid #ccc; width: 400px; }
+#     </style>
+# </head>
+# <body>
+#     <h1>TomTom Traffic API - Canada Demo</h1>
+#     <form method="post">
+#         <label>Latitude:</label><input type="text" name="lat" value="{{lat or ''}}" required><br>
+#         <label>Longitude:</label><input type="text" name="lon" value="{{lon or ''}}" required><br>
+#         <button type="submit">Check Traffic</button>
+#     </form>
+
+#     {% if traffic %}
+#     <div class="data-box">
+#         <h3>Traffic Info for ({{lat}}, {{lon}})</h3>
+#         <p><strong>Current Speed:</strong> {{traffic['currentSpeed']}} km/h</p>
+#         <p><strong>Free Flow Speed:</strong> {{traffic['freeFlowSpeed']}} km/h</p>
+#         <p><strong>Congestion Level:</strong> {{traffic['confidence']}}%</p>
+#     </div>
+#     {% endif %}
+# </body>
+# </html>
+# """
+
+# @app.route("/", methods=["GET", "POST"])
+# def home():
+#     traffic_data = None
+#     lat = lon = None
+
+#     if request.method == "POST":
+#         lat = request.form["lat"]
+#         lon = request.form["lon"]
+
+#         url = f"https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json"
+#         params = {
+#             "point": f"{lat},{lon}",
+#             "key": TOMTOM_API_KEY
+#         }
+
+#         try:
+#             response = requests.get(url, params=params)
+#             data = response.json()
+#             traffic_data = data.get("flowSegmentData", {})
+#         except Exception as e:
+#             print("Error:", e)
+
+#     return render_template_string(HTML_TEMPLATE, traffic=traffic_data, lat=lat, lon=lon)
+
+
+# if __name__ == "__main__":
+#     app.run(debug=True)
+#========================================================================================================================================
+
+metro,KFC, hotels...etc
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>TomTom Traffic Navigator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+    }
+    
+    #map {
+      height: 100vh;
+      width: 100%;
+    }
+    
+    .controls {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      z-index: 1000;
+      max-width: 380px;
+      width: calc(100vw - 40px);
+    }
+    
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    
+    h2 {
+      font-size: 20px;
+      color: #1a1a1a;
+      font-weight: 600;
+    }
+    
+    .traffic-toggle {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: #666;
+    }
+    
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      background: #e0e0e0;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    
+    .toggle-switch.active {
+      background: #4CAF50;
+    }
+    
+    .toggle-slider {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.3s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    
+    .toggle-switch.active .toggle-slider {
+      transform: translateX(20px);
+    }
+    
+    .input-group {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    
+    .input-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #555;
+      margin-bottom: 6px;
+    }
+    
+    .input-options {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    
+    .option-btn {
+      flex: 1;
+      padding: 8px 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: #666;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    
+    .option-btn:hover {
+      border-color: #0078d7;
+      color: #0078d7;
+    }
+    
+    .option-btn.active {
+      background: #0078d7;
+      border-color: #0078d7;
+      color: white;
+    }
+    
+    .input-wrapper {
+      position: relative;
+      display: none;
+    }
+    
+    .input-wrapper.visible {
+      display: block;
+    }
+    
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+      outline: none;
+    }
+    
+    input[type="text"]:focus {
+      border-color: #0078d7;
+    }
+    
+    .autocomplete-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 2px solid #e0e0e0;
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 1001;
+      display: none;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .autocomplete-dropdown.visible {
+      display: block;
+    }
+    
+    .autocomplete-item {
+      padding: 10px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 13px;
+      color: #333;
+    }
+    
+    .autocomplete-item:last-child {
+      border-bottom: none;
+    }
+    
+    .autocomplete-item:hover {
+      background: #f5f5f5;
+    }
+    
+    .autocomplete-item-main {
+      font-weight: 500;
+      color: #1a1a1a;
+      margin-bottom: 2px;
+    }
+    
+    .autocomplete-item-sub {
+      font-size: 11px;
+      color: #666;
+    }
+    
+    .location-status {
+      display: none;
+      padding: 12px;
+      background: #e3f2fd;
+      border: 2px solid #2196F3;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #1565c0;
+      text-align: center;
+    }
+    
+    .location-status.visible {
+      display: block;
+    }
+    
+    .location-status.loading {
+      background: #fff3e0;
+      border-color: #ff9800;
+      color: #e65100;
+    }
+    
+    button.primary {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0078d7 0%, #005fa3 100%);
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      margin-top: 8px;
+    }
+    
+    button.primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 120, 215, 0.3);
+    }
+    
+    button.primary:active {
+      transform: translateY(0);
+    }
+    
+    button.primary:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .route-info {
+      margin-top: 16px;
+      padding: 12px;
+      background: #f5f5f5;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+    }
+    
+    .route-info.visible {
+      display: block;
+    }
+    
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    
+    .info-label {
+      color: #666;
+    }
+    
+    .info-value {
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    
+    .loader {
+      display: none;
+      text-align: center;
+      padding: 12px;
+      color: #0078d7;
+      font-size: 14px;
+    }
+    
+    .loader.visible {
+      display: block;
+    }
+    
+    .error {
+      display: none;
+      padding: 12px;
+      background: #ffebee;
+      color: #c62828;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    
+    .error.visible {
+      display: block;
+    }
+    
+    .legend {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      z-index: 1000;
+      max-width: 200px;
+    }
+    
+    .legend-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 12px;
+    }
+    
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: #333;
+    }
+    
+    .legend-item:last-child {
+      margin-bottom: 0;
+    }
+    
+    .legend-color {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    
+    .legend-color.green {
+      background: #4CAF50;
+    }
+    
+    .legend-color.yellow {
+      background: #FFC107;
+    }
+    
+    .legend-color.red {
+      background: #F44336;
+    }
+    
+    .legend-color.warning {
+      background: #FF9800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: white;
+      font-size: 14px;
+    }
+    
+    .leaflet-control-zoom {
+      margin-right: 20px !important;
+      margin-top: 200px !important;
+    }
+    
+    @media (max-width: 480px) {
+      .controls {
+        left: 10px;
+        right: 10px;
+        top: 10px;
+        width: auto;
+        max-width: none;
+      }
+      
+      .legend {
+        right: 10px;
+        top: 90px;
+        max-width: 160px;
+        padding: 12px;
+      }
+      
+      .legend-title {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      
+      .legend-item {
+        font-size: 12px;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      
+      .legend-color {
+        width: 16px;
+        height: 16px;
+      }
+      
+      .option-btn {
+        font-size: 12px;
+        padding: 7px 8px;
+      }
+      
+      .leaflet-control-zoom {
+        margin-right: 10px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <div class="header">
+      <h2>Route Planner</h2>
+      <div class="traffic-toggle">
+        <span>Traffic</span>
+        <div class="toggle-switch active" id="trafficToggle" onclick="toggleTraffic()">
+          <div class="toggle-slider"></div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="input-group">
+      <label class="input-label">From</label>
+      <div class="input-options">
+        <button class="option-btn active" onclick="setInputMode('from', 'manual')">
+          Enter Address
+        </button>
+        <button class="option-btn" onclick="setInputMode('from', 'location')">
+          Use Current Location
+        </button>
+      </div>
+      <div class="input-wrapper visible" id="fromManual">
+        <input type="text" id="from" placeholder="Enter starting location" autocomplete="off">
+        <div class="autocomplete-dropdown" id="fromAutocomplete"></div>
+      </div>
+      <div class="location-status" id="fromLocation"></div>
+    </div>
+    
+    <div class="input-group">
+      <label class="input-label">To</label>
+      <div class="input-wrapper visible">
+        <input type="text" id="to" placeholder="Enter destination" autocomplete="off">
+        <div class="autocomplete-dropdown" id="toAutocomplete"></div>
+      </div>
+    </div>
+    
+    <button class="primary" onclick="getRoute()">Find Route</button>
+    
+    <div class="loader" id="loader">
+      <div>Finding route...</div>
+    </div>
+    
+    <div class="error" id="error"></div>
+    
+    <div class="route-info" id="routeInfo">
+      <div class="info-row">
+        <span class="info-label">Distance:</span>
+        <span class="info-value" id="distance">-</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Duration:</span>
+        <span class="info-value" id="duration">-</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Traffic Delay:</span>
+        <span class="info-value" id="delay">-</span>
+      </div>
+    </div>
+  </div>
+  
+  <div class="legend">
+    <div class="legend-title">Traffic Legend</div>
+    <div class="legend-item">
+      <div class="legend-color green"></div>
+      <span>Smooth Traffic</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color yellow"></div>
+      <span>Moderate</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color red"></div>
+      <span>Congested</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color warning">!</div>
+      <span>Incidents/Roadwork</span>
+    </div>
+  </div>
+  
+  <div id="map"></div>
+
+  <script>
+    const apiKey = "{{ api_key }}";
+    const map = L.map("map", {
+      zoomControl: false
+    }).setView([43.65107, -79.347015], 12);
+    
+    L.control.zoom({
+      position: 'topright'
+    }).addTo(map);
+    
+    let locationData = {
+      from: { mode: 'manual', coords: null, address: null },
+      to: { mode: 'manual', coords: null, address: null }
+    };
+    let currentLocationMarker = null;
+    let autocompleteTimeout = null;
+
+    L.tileLayer(
+      `https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=${apiKey}`,
+      { maxZoom: 19, attribution: '&copy; <a href="https://developer.tomtom.com/">TomTom</a>' }
+    ).addTo(map);
+
+    const trafficFlow = L.tileLayer(
+      `https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${apiKey}`,
+      { opacity: 1.0 }
+    ).addTo(map);
+
+    const trafficIncidents = L.tileLayer(
+      `https://api.tomtom.com/traffic/map/4/tile/incidents/{z}/{x}/{y}.png?key=${apiKey}`,
+      { opacity: 1.0 }
+    ).addTo(map);
+
+    map.on("layeradd", function (e) {
+      if (e.layer === trafficFlow && e.layer.getContainer()) {
+        e.layer.getContainer().style.filter = "brightness(0.8) contrast(1.6)";
+      }
+      if (e.layer === trafficIncidents && e.layer.getContainer()) {
+        e.layer.getContainer().style.filter = "contrast(1.5) drop-shadow(0 0 3px black)";
+      }
+    });
+
+    let routeLine = null;
+    let startMarker = null;
+    let endMarker = null;
+
+    function toggleTraffic() {
+      const toggle = document.getElementById('trafficToggle');
+      toggle.classList.toggle('active');
+      
+      if (toggle.classList.contains('active')) {
+        map.addLayer(trafficFlow);
+        map.addLayer(trafficIncidents);
+      } else {
+        map.removeLayer(trafficFlow);
+        map.removeLayer(trafficIncidents);
+      }
+    }
+
+    function setInputMode(field, mode) {
+      locationData[field].mode = mode;
+      
+      const buttons = document.querySelectorAll('.input-group')[0].querySelectorAll('.option-btn');
+      
+      buttons.forEach((btn, idx) => {
+        if ((mode === 'manual' && idx === 0) || (mode === 'location' && idx === 1)) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+      
+      const manualInput = document.getElementById(`${field}Manual`);
+      const locationStatus = document.getElementById(`${field}Location`);
+      
+      if (mode === 'manual') {
+        manualInput.classList.add('visible');
+        locationStatus.classList.remove('visible');
+        locationData[field].coords = null;
+        locationData[field].address = null;
+      } else {
+        manualInput.classList.remove('visible');
+        getCurrentLocation(field);
+      }
+    }
+
+    function getCurrentLocation(field) {
+      const locationStatus = document.getElementById(`${field}Location`);
+      
+      if (!navigator.geolocation) {
+        locationStatus.textContent = "Geolocation not supported";
+        locationStatus.classList.add('visible');
+        locationStatus.classList.remove('loading');
+        return;
+      }
+
+      locationStatus.textContent = "Getting your location...";
+      locationStatus.classList.add('visible', 'loading');
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const { latitude, longitude } = pos.coords;
+          locationData[field].coords = [latitude, longitude];
+          
+          try {
+            const url = `https://api.tomtom.com/search/2/reverseGeocode/${latitude},${longitude}.json?key=${apiKey}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            if (data.addresses && data.addresses.length > 0) {
+              locationData[field].address = data.addresses[0].address.freeformAddress;
+              locationStatus.textContent = locationData[field].address;
+            } else {
+              locationData[field].address = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+              locationStatus.textContent = locationData[field].address;
+            }
+            
+            locationStatus.classList.remove('loading');
+            
+            if (currentLocationMarker) {
+              map.removeLayer(currentLocationMarker);
+            }
+            currentLocationMarker = L.marker([latitude, longitude], {
+              icon: L.divIcon({
+                className: 'current-location-marker',
+                html: `
+                  <div style="position: relative; width: 50px; height: 50px;">
+                    <div style="position: absolute; top: 25px; left: 25px; transform: translate(-50%, -50%); width: 50px; height: 50px; border-radius: 50%; background: rgba(66, 133, 244, 0.3); animation: pulse 2s infinite;"></div>
+                    <div style="position: absolute; top: 25px; left: 25px; transform: translate(-50%, -50%); background: #4285f4; width: 18px; height: 18px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(66,133,244,0.8);"></div>
+                  </div>
+                  <style>
+                    @keyframes pulse {
+                      0% { transform: translate(-50%, -50%) scale(0.6); opacity: 1; }
+                      100% { transform: translate(-50%, -50%) scale(1.3); opacity: 0; }
+                    }
+                  </style>
+                `,
+                iconSize: [50, 50],
+                iconAnchor: [25, 25]
+              })
+            }).addTo(map);
+            
+            map.setView([latitude, longitude], 13);
+          } catch (err) {
+            console.error("Reverse geocoding error:", err);
+            locationData[field].address = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+            locationStatus.textContent = locationData[field].address;
+            locationStatus.classList.remove('loading');
+          }
+        },
+        (err) => {
+          locationStatus.textContent = `Unable to get location: ${err.message}`;
+          locationStatus.classList.remove('loading');
+          console.error("Geolocation error:", err);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        }
+      );
+    }
+
+    async function searchAutocomplete(query, field) {
+      if (query.length < 3) {
+        hideAutocomplete(field);
+        return;
+      }
+
+      try {
+        const url = `https://api.tomtom.com/search/2/search/${encodeURIComponent(query)}.json?key=${apiKey}&limit=5&typeahead=true`;
+        const res = await fetch(url);
+        const data = await res.json();
+        
+        if (data.results && data.results.length > 0) {
+          showAutocomplete(data.results, field);
+        } else {
+          hideAutocomplete(field);
+        }
+      } catch (err) {
+        console.error("Autocomplete error:", err);
+        hideAutocomplete(field);
+      }
+    }
+
+    function showAutocomplete(results, field) {
+      const dropdown = document.getElementById(`${field}Autocomplete`);
+      dropdown.innerHTML = '';
+      
+      results.forEach(result => {
+        const item = document.createElement('div');
+        item.className = 'autocomplete-item';
+        
+        const mainText = document.createElement('div');
+        mainText.className = 'autocomplete-item-main';
+        mainText.textContent = result.poi?.name || result.address.freeformAddress.split(',')[0];
+        
+        const subText = document.createElement('div');
+        subText.className = 'autocomplete-item-sub';
+        subText.textContent = result.address.freeformAddress;
+        
+        item.appendChild(mainText);
+        item.appendChild(subText);
+        
+        item.addEventListener('click', () => {
+          document.getElementById(field).value = result.address.freeformAddress;
+          hideAutocomplete(field);
+        });
+        
+        dropdown.appendChild(item);
+      });
+      
+      dropdown.classList.add('visible');
+    }
+
+    function hideAutocomplete(field) {
+      const dropdown = document.getElementById(`${field}Autocomplete`);
+      dropdown.classList.remove('visible');
+      dropdown.innerHTML = '';
+    }
+
+    document.getElementById('from').addEventListener('input', (e) => {
+      clearTimeout(autocompleteTimeout);
+      autocompleteTimeout = setTimeout(() => {
+        searchAutocomplete(e.target.value, 'from');
+      }, 300);
+    });
+
+    document.getElementById('to').addEventListener('input', (e) => {
+      clearTimeout(autocompleteTimeout);
+      autocompleteTimeout = setTimeout(() => {
+        searchAutocomplete(e.target.value, 'to');
+      }, 300);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.input-wrapper')) {
+        hideAutocomplete('from');
+        hideAutocomplete('to');
+      }
+    });
+
+    async function geocode(address) {
+      const url = `https://api.tomtom.com/search/2/geocode/${encodeURIComponent(address)}.json?key=${apiKey}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.results && data.results.length > 0) {
+        const { lat, lon } = data.results[0].position;
+        return [lat, lon];
+      }
+      throw new Error(`Location not found: ${address}`);
+    }
+
+    async function getCoordinates(field) {
+      if (locationData[field].mode === 'location') {
+        if (!locationData[field].coords) {
+          throw new Error(`Please wait for ${field} location to be detected`);
+        }
+        return locationData[field].coords;
+      } else {
+        const input = document.getElementById(field).value;
+        if (!input) {
+          throw new Error(`Please enter a ${field} location`);
+        }
+        return await geocode(input);
+      }
+    }
+
+    async function getRoute() {
+      hideError();
+      showLoader(true);
+      document.getElementById('routeInfo').classList.remove('visible');
+
+      try {
+        const start = await getCoordinates('from');
+        const end = await getCoordinates('to');
+
+        if (routeLine) map.removeLayer(routeLine);
+        if (startMarker) map.removeLayer(startMarker);
+        if (endMarker) map.removeLayer(endMarker);
+
+        const url = `https://api.tomtom.com/routing/1/calculateRoute/${start[0]},${start[1]}:${end[0]},${end[1]}/json?key=${apiKey}&traffic=true`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!data.routes || !data.routes.length) {
+          showError("No route found between these locations");
+          return;
+        }
+
+        const route = data.routes[0];
+        const points = route.legs[0].points.map(p => [p.latitude, p.longitude]);
+        
+        routeLine = L.polyline(points, { 
+          color: "#0078d7", 
+          weight: 5,
+          opacity: 0.8 
+        }).addTo(map);
+
+        startMarker = L.marker(start, {
+          icon: L.divIcon({
+            className: 'start-marker',
+            html: '<div style="background: #34A853; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">A</div>',
+            iconSize: [32, 32]
+          })
+        }).addTo(map);
+
+        endMarker = L.marker(end, {
+          icon: L.divIcon({
+            className: 'end-marker',
+            html: '<div style="background: #EA4335; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">B</div>',
+            iconSize: [32, 32]
+          })
+        }).addTo(map);
+
+        map.fitBounds(routeLine.getBounds(), { padding: [50, 50] });
+
+        const summary = route.summary;
+        const distanceKm = (summary.lengthInMeters / 1000).toFixed(1);
+        const durationMin = Math.round(summary.travelTimeInSeconds / 60);
+        const delayMin = Math.round((summary.trafficDelayInSeconds || 0) / 60);
+
+        document.getElementById('distance').textContent = `${distanceKm} km`;
+        document.getElementById('duration').textContent = `${durationMin} min`;
+        document.getElementById('delay').textContent = delayMin > 0 ? `+${delayMin} min` : 'None';
+        document.getElementById('routeInfo').classList.add('visible');
+
+      } catch (err) {
+        console.error("Error getting route:", err);
+        showError(err.message || "Failed to find route. Please try again.");
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    function showLoader(show) {
+      document.getElementById('loader').classList.toggle('visible', show);
+    }
+
+    function showError(message) {
+      const errorEl = document.getElementById('error');
+      errorEl.textContent = message;
+      errorEl.classList.add('visible');
+    }
+
+    function hideError() {
+      document.getElementById('error').classList.remove('visible');
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude, longitude } = pos.coords;
+        map.setView([latitude, longitude], 13);
+        
+        currentLocationMarker = L.marker([latitude, longitude], {
+          icon: L.divIcon({
+            className: 'current-location-marker',
+            html: '<div style="position: relative;"><div style="background: #4285f4; width: 20px; height: 20px; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 2px #4285f4, 0 2px 8px rgba(66,133,244,0.8);"></div><div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; background: rgba(66, 133, 244, 0.2); animation: pulse 2s infinite;"></div></div><style>@keyframes pulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 50% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }}</style>',
+            iconSize: [40, 40],
+            iconAnchor: [20, 20]
+          })
+        }).addTo(map);
+      });
+    }
+
+    document.getElementById('from').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') getRoute();
+    });
+    document.getElementById('to').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') getRoute();
+    });
+  </script>
+</body>
+</html>
